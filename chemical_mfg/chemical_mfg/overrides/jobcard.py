@@ -289,6 +289,52 @@ class CustomJobCard(JobCard):
         self.process_loss_qty = 0
 
     # ==========================================================
+    # MATERIAL TRANSFER VALIDATION - CHEMICAL MFG
+    # ==========================================================
+
+    def has_short_transferred_material(self):
+        """
+        Chemical Manufacturing Custom Validation.
+
+        Validate transferred quantity against the actual
+        material selected in Job Card Items.
+
+        Supports editable/substituted item codes.
+
+        Example:
+            Work Order Item : P2052
+            Job Card Item   : P2064
+
+        If the actual Job Card material's required quantity
+        has been fully transferred, this validation passes.
+
+        The standard overall Job Card transfer quantity
+        validation remains active.
+        """
+
+        precision = self.precision(
+            "transferred_qty",
+            "items"
+        )
+
+        for row in self.items or []:
+
+            required_qty = flt(
+                row.required_qty,
+                precision
+            )
+
+            transferred_qty = flt(
+                row.transferred_qty,
+                precision
+            )
+
+            if transferred_qty < required_qty:
+                return True
+
+        return False  
+
+    # ==========================================================
     # SUBMIT
     # ==========================================================
 
