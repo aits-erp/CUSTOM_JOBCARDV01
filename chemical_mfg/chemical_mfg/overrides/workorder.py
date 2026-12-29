@@ -305,27 +305,93 @@ class CustomWorkOrder(WorkOrder):
 
                 raise
 
+    # # ==========================================================
+    # # OPERATION STATUS
+    # # ==========================================================
+
+    # def update_operation_status(self):
+    #     """
+    #     Chemical manufacturing rule:
+
+    #         completed_qty > 0
+    #             OR
+    #         Completed Job Card exists
+
+    #             =>
+    #         Completed
+
+    #     Otherwise:
+
+    #         Pending
+    #     """
+
+    #     for operation in self.get("operations") or []:
+
+    #         has_completed_job_card = False
+
+    #         # --------------------------------------------------
+    #         # CHECK EXISTING JOB CARD
+    #         # --------------------------------------------------
+
+    #         if (
+    #             operation.name
+    #             and not self.is_new()
+    #         ):
+
+    #             has_completed_job_card = bool(
+    #                 frappe.db.exists(
+    #                     "Job Card",
+    #                     {
+    #                         "work_order": self.name,
+    #                         "operation_id": operation.name,
+    #                         "docstatus": 1,
+    #                         "status": "Completed",
+    #                         "is_corrective_job_card": 0,
+    #                     },
+    #                 )
+    #             )
+
+    #         # --------------------------------------------------
+    #         # COMPLETED
+    #         # --------------------------------------------------
+
+    #         if (
+    #             has_completed_job_card
+    #             or flt(operation.completed_qty) > 0
+    #         ):
+
+    #             operation.status = "Completed"
+
+    #         # --------------------------------------------------
+    #         # PENDING
+    #         # --------------------------------------------------
+
+    #         else:
+
+    #             operation.status = "Pending"
+    
+
     # ==========================================================
     # OPERATION STATUS
     # ==========================================================
 
-    def update_operation_status(self):
+    def update_operation_status(self, operation_id=None):
         """
-        Chemical manufacturing rule:
+        Chemical manufacturing operation status.
 
-            completed_qty > 0
-                OR
-            Completed Job Card exists
+        Compatible with ERPNext v15.129.0.
 
-                =>
-            Completed
-
-        Otherwise:
-
-            Pending
+        Supports both:
+            update_operation_status()
+            update_operation_status(operation_id)
         """
 
         for operation in self.get("operations") or []:
+
+            # When ERPNext passes operation_id,
+            # update only the requested operation.
+            if operation_id and operation.name != operation_id:
+                continue
 
             has_completed_job_card = False
 
@@ -333,10 +399,7 @@ class CustomWorkOrder(WorkOrder):
             # CHECK EXISTING JOB CARD
             # --------------------------------------------------
 
-            if (
-                operation.name
-                and not self.is_new()
-            ):
+            if operation.name and not self.is_new():
 
                 has_completed_job_card = bool(
                     frappe.db.exists(
@@ -359,7 +422,6 @@ class CustomWorkOrder(WorkOrder):
                 has_completed_job_card
                 or flt(operation.completed_qty) > 0
             ):
-
                 operation.status = "Completed"
 
             # --------------------------------------------------
@@ -367,8 +429,8 @@ class CustomWorkOrder(WorkOrder):
             # --------------------------------------------------
 
             else:
-
                 operation.status = "Pending"
+
 
     # ==========================================================
     # SET REQUIRED ITEMS
